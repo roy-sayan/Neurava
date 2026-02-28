@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neurava — Brain Flow Monitor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F5F7FA; --bg2: #EDF0F5; --surface: #FFFFFF; --surface2: #F0F4F8;
+      --border: #E2E8F0; --border2: #CBD5E1;
+      --accent: #2563EB; --accent-light: #DBEAFE;
+      --accent2: #059669; --accent2-light: #D1FAE5;
+      --accent3: #7C3AED; --accent3-light: #EDE9FE;
+      --warn: #DC2626; --warn-light: #FEE2E2;
+      --amber: #D97706; --amber-light: #FEF3C7;
+      --text: #0F172A; --text2: #334155; --muted: #64748B; --muted2: #94A3B8;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --radius: 16px; --radius-sm: 10px;
+    }
+    html, body { background: var(--bg); font-family: Arial, Helvetica, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+    #root { min-height: 100vh; }
+    .app { max-width: 390px; min-height: 100vh; margin: 0 auto; background: var(--bg); position: relative; }
+    .content { padding-bottom: 84px; }
+
+    /* TOPBAR */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 48px 18px 14px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow); }
+    .logo { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+    .logo span { color: var(--text); }
+    .device-pill { display: flex; align-items: center; gap: 6px; background: var(--accent2-light); border: 1px solid #6EE7B7; border-radius: 100px; padding: 5px 11px; font-size: 11px; color: var(--accent2); font-weight: 600; }
+    .live-dot { width: 6px; height: 6px; background: var(--accent2); border-radius: 50%; animation: blink 2s infinite; }
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    /* COMMON */
+    .section { padding: 16px 16px 0; }
+    .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.10em; color: var(--muted); margin-bottom: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .card-pad { padding: 16px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 100px; }
+    .badge-blue { background: var(--accent-light); color: var(--accent); }
+    .badge-green { background: var(--accent2-light); color: var(--accent2); }
+    .badge-purple { background: var(--accent3-light); color: var(--accent3); }
+    .badge-red { background: var(--warn-light); color: var(--warn); }
+    .badge-amber { background: var(--amber-light); color: var(--amber); }
+
+    /* HERO */
+    .hero-card { margin: 0 16px 16px; background: linear-gradient(135deg,#1E40AF 0%,#2563EB 50%,#3B82F6 100%); border-radius: var(--radius); padding: 20px; color: #fff; position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(37,99,235,0.30); }
+    .hero-bg-circle { position: absolute; top: -30px; right: -30px; width: 160px; height: 160px; background: rgba(255,255,255,0.07); border-radius: 50%; pointer-events: none; }
+    .hero-bg-circle2 { position: absolute; bottom: -50px; right: 40px; width: 120px; height: 120px; background: rgba(255,255,255,0.05); border-radius: 50%; pointer-events: none; }
+    .hero-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; margin-bottom: 6px; }
+    .hero-value { font-size: 64px; font-weight: 700; line-height: 1; margin-bottom: 2px; }
+    .hero-unit { font-size: 12px; opacity: 0.65; margin-bottom: 16px; }
+    .hero-bar-bg { background: rgba(255,255,255,0.2); border-radius: 100px; height: 5px; overflow: hidden; margin-bottom: 10px; }
+    .hero-bar-fill { height: 100%; background: rgba(255,255,255,0.9); border-radius: 100px; transition: width 1.2s ease; box-shadow: 0 0 8px rgba(255,255,255,0.6); }
+    .hero-meta { display: flex; justify-content: space-between; align-items: center; }
+    .hero-state { font-size: 13px; font-weight: 700; }
+    .hero-trend { font-size: 11px; opacity: 0.75; }
+    .hero-mini-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: rgba(255,255,255,0.15); border-radius: 10px; overflow: hidden; margin-top: 14px; }
+    .hero-mini-item { background: rgba(255,255,255,0.08); padding: 10px 8px; text-align: center; }
+    .hero-mini-val { font-size: 16px; font-weight: 700; }
+    .hero-mini-label { font-size: 9px; opacity: 0.65; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* WAVEFORM */
+    canvas.wave { width: 100%; display: block; border-radius: 8px; }
+
+    /* METRICS GRID */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; padding-top: 0; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s; overflow: hidden; box-shadow: var(--shadow); }
+    .metric-card:active { transform: scale(0.97); }
+    .metric-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+    .metric-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .metric-icon { font-size: 20px; }
+    .metric-delta { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 100px; }
+    .metric-name { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 2px; }
+    .metric-value { font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 1px; }
+    .metric-sub { font-size: 10px; color: var(--muted2); }
+    .sparkline { width: 100%; margin-top: 8px; }
+
+    /* TABS */
+    .tabs-row { display: flex; gap: 6px; padding: 0 16px 14px; overflow-x: auto; scrollbar-width: none; }
+    .tabs-row::-webkit-scrollbar { display: none; }
+    .tab-btn { flex-shrink: 0; padding: 7px 14px; border-radius: 100px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: all 0.18s; font-family: Arial, Helvetica, sans-serif; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* BRAIN REGIONS */
+    .brain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .brain-region { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; border: 1px solid var(--border); }
+    .brain-region-name { font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .brain-bar-bg { background: var(--bg2); border-radius: 100px; height: 8px; overflow: hidden; margin-bottom: 4px; }
+    .brain-bar-fill { height: 100%; border-radius: 100px; transition: width 0.8s ease; }
+    .brain-region-val { font-size: 18px; font-weight: 700; }
+    .brain-hemisphere { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .hemi-card { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px; text-align: center; border: 1px solid var(--border); }
+    .hemi-val { font-size: 20px; font-weight: 700; }
+    .hemi-label { font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+    /* INSIGHT */
+    .insight-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .insight-item:last-child { border-bottom: none; }
+    .insight-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .insight-text { font-size: 13px; line-height: 1.55; color: var(--text2); }
+    .insight-text strong { color: var(--text); }
+    .insight-time { font-size: 10px; color: var(--muted2); margin-top: 3px; }
+
+    /* TIMELINE */
+    .timeline-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .timeline-row:last-child { border-bottom: none; }
+    .tl-time { font-size: 11px; color: var(--muted); font-weight: 600; min-width: 38px; }
+    .tl-bar-bg { flex: 1; height: 9px; background: var(--bg2); border-radius: 100px; overflow: hidden; }
+    .tl-bar-fill { height: 100%; border-radius: 100px; transition: width 0.8s ease; }
+    .tl-score { font-size: 12px; font-weight: 700; min-width: 30px; text-align: right; }
+
+    /* LOG */
+    .log-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .log-chip { display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 4px; cursor: pointer; transition: all 0.18s; }
+    .log-chip.logged { background: var(--accent-light); border-color: #93C5FD; }
+    .log-chip:active { transform: scale(0.95); }
+    .log-chip-icon { font-size: 22px; }
+    .log-chip-label { font-size: 10px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
+    .log-chip.logged .log-chip-label { color: var(--accent); }
+
+    /* FORECAST */
+    .forecast-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .forecast-row:last-child { border-bottom: none; }
+    .forecast-time-block { background: var(--surface2); border-radius: 8px; padding: 6px 10px; text-align: center; min-width: 52px; }
+    .forecast-time { font-size: 12px; font-weight: 700; color: var(--text); }
+    .forecast-period { font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .forecast-body { flex: 1; }
+    .forecast-label { font-size: 13px; font-weight: 700; color: var(--text); }
+    .forecast-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .forecast-score { font-size: 16px; font-weight: 700; }
+
+    /* SUPP */
+    .supp-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .supp-row:last-child { border-bottom: none; }
+    .supp-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .supp-body { flex: 1; }
+    .supp-name { font-size: 13px; font-weight: 700; }
+    .supp-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* BURNOUT */
+    .burnout-ring-wrap { display: flex; align-items: center; gap: 16px; }
+    .ring-svg { flex-shrink: 0; }
+    .burnout-stats { flex: 1; }
+    .burnout-stat-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .burnout-stat-row:last-child { border-bottom: none; }
+    .bsr-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .bsr-val { font-size: 13px; font-weight: 700; }
+
+    /* FOCUS MODE */
+    .focus-mode-btn { width: 100%; padding: 14px; border-radius: var(--radius-sm); background: linear-gradient(135deg,#7C3AED,#6D28D9); color: #fff; font-size: 14px; font-weight: 700; border: none; cursor: pointer; font-family: Arial, Helvetica, sans-serif; box-shadow: 0 4px 14px rgba(124,58,237,0.3); transition: transform 0.15s; }
+    .focus-mode-btn:active { transform: scale(0.98); }
+    .focus-timer { text-align: center; padding: 20px 0; }
+    .focus-timer-val { font-size: 52px; font-weight: 700; color: var(--accent3); }
+    .focus-timer-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .focus-stability-bar { height: 10px; background: var(--bg2); border-radius: 100px; overflow: hidden; margin: 12px 0; }
+    .focus-stability-fill { height: 100%; background: linear-gradient(90deg,#7C3AED,#A78BFA); border-radius: 100px; transition: width 0.5s ease; }
+
+    /* SLEEP */
+    .sleep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sleep-stat { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; border: 1px solid var(--border); text-align: center; }
+    .sleep-stat-val { font-size: 22px; font-weight: 700; }
+    .sleep-stat-label { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* PROFILE */
+    .profile-section { padding: 0 16px 16px; }
+    .profile-header { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; box-shadow: var(--shadow); }
+    .profile-avatar { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg,var(--accent),var(--accent3)); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+    .profile-name-text { font-size: 17px; font-weight: 700; }
+    .profile-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* TOGGLE */
+    .toggle { width: 42px; height: 24px; border-radius: 100px; cursor: pointer; transition: background 0.2s; position: relative; flex-shrink: 0; }
+    .toggle.on { background: var(--accent); }
+    .toggle.off { background: var(--border2); }
+    .toggle-knob { position: absolute; top: 2px; width: 20px; height: 20px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: left 0.2s; }
+    .toggle.on .toggle-knob { left: 20px; }
+    .toggle.off .toggle-knob { left: 2px; }
+
+    /* CLINICIAN */
+    .clinician-export-btn { width: 100%; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border2); font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; margin-bottom: 8px; }
+    .clinician-export-btn:hover { background: var(--bg2); }
+
+    /* CCPI */
+    .ccpi-hero { text-align: center; padding: 16px 0 8px; }
+    .ccpi-val { font-size: 56px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .ccpi-label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; margin-top: 4px; }
+    .ccpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* ALERT */
+    .alert-banner { margin: 0 16px 14px; background: var(--warn-light); border: 1px solid #FCA5A5; border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: flex-start; gap: 10px; }
+    .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .alert-text { font-size: 12px; color: var(--warn); line-height: 1.45; font-weight: 600; }
+
+    /* ROI */
+    .roi-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .roi-card { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 8px; text-align: center; border: 1px solid var(--border); }
+    .roi-val { font-size: 20px; font-weight: 700; }
+    .roi-label { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* GAMIFICATION */
+    .badge-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .game-badge { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 70px; }
+    .game-badge.earned { background: var(--amber-light); border-color: #FCD34D; }
+    .game-badge-icon { font-size: 24px; }
+    .game-badge-label { font-size: 10px; font-weight: 700; color: var(--muted); text-align: center; }
+    .game-badge.earned .game-badge-label { color: var(--amber); }
+    .streak-display { text-align: center; padding: 12px; background: linear-gradient(135deg,#FEF3C7,#FDE68A); border-radius: var(--radius-sm); border: 1px solid #FCD34D; margin-bottom: 14px; }
+    .streak-val { font-size: 40px; font-weight: 700; color: var(--amber); }
+    .streak-label { font-size: 11px; color: #92400E; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* SAFETY */
+    .safety-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .safety-row:last-child { border-bottom: none; }
+    .safety-icon-wrap { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .safety-body { flex: 1; }
+    .safety-label { font-size: 13px; font-weight: 700; }
+    .safety-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* NAV */
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 20px; z-index: 100; box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px 8px; border-radius: 10px; transition: all 0.18s; min-width: 44px; }
+    .nav-item.active { background: var(--accent-light); }
+    .nav-icon { font-size: 18px; }
+    .nav-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted2); transition: color 0.18s; }
+    .nav-item.active .nav-label { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ── WAVEFORM ──
+    function Waveform({ color = "#2563EB", h = 56 }) {
+      const ref = useRef(null);
+      const data = useRef(Array.from({ length: 90 }, () => 0.5));
+      useEffect(() => {
+        let raf;
+        const draw = () => {
+          const c = ref.current; if (!c) return;
+          const W = c.offsetWidth || 340;
+          c.width = W; c.height = h;
+          const ctx = c.getContext("2d");
+          data.current.shift();
+          const t = Date.now() / 1000;
+          const v = 0.5 + 0.18*Math.sin(t*2.3) + 0.09*Math.sin(t*5.7) + 0.04*Math.sin(t*13) + (Math.random()-0.5)*0.03;
+          data.current.push(Math.max(0.05, Math.min(0.95, v)));
+          ctx.clearRect(0, 0, W, h);
+          const step = W / (data.current.length - 1);
+          const grad = ctx.createLinearGradient(0,0,0,h);
+          grad.addColorStop(0, color+"28"); grad.addColorStop(1,"transparent");
+          ctx.beginPath(); ctx.moveTo(0, h);
+          data.current.forEach((vv,i) => ctx.lineTo(i*step, h - vv*(h-4) - 2));
+          ctx.lineTo(W,h); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+          ctx.beginPath();
+          data.current.forEach((vv,i) => { const x=i*step,y=h-vv*(h-4)-2; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+          ctx.strokeStyle=color; ctx.lineWidth=1.8; ctx.stroke();
+          raf = requestAnimationFrame(draw);
+        };
+        draw(); return () => cancelAnimationFrame(raf);
+      }, [color, h]);
+      return <canvas ref={ref} className="wave" style={{height:h}} />;
+    }
+
+    // ── SPARKLINE ──
+    function Spark({ data, color, h=28 }) {
+      const pts = data.map((v,i) => `${(i/(data.length-1))*100},${h-v*(h-2)-1}`).join(" ");
+      return (
+        <svg className="sparkline" height={h} viewBox={`0 0 100 ${h}`} preserveAspectRatio="none">
+          <polyline points={pts} fill="none" stroke={color} strokeWidth="1.8" opacity="0.8"/>
+        </svg>
+      );
+    }
+
+    // ── RING ──
+    function Ring({ value, max=100, color="#2563EB", size=90 }) {
+      const r=34, circ=2*Math.PI*r, fill=(value/max)*circ;
+      return (
+        <svg width={size} height={size} viewBox="0 0 80 80" className="ring-svg">
+          <circle cx="40" cy="40" r={r} fill="none" stroke="#E2E8F0" strokeWidth="7"/>
+          <circle cx="40" cy="40" r={r} fill="none" stroke={color} strokeWidth="7"
+            strokeDasharray={`${fill} ${circ}`} strokeLinecap="round" transform="rotate(-90 40 40)"/>
+          <text x="40" y="44" textAnchor="middle" fontSize="14" fontWeight="700" fontFamily="Arial" fill={color}>{value}</text>
+        </svg>
+      );
+    }
+
+    // ── TOGGLE ──
+    function Toggle({ on, toggle }) {
+      return (
+        <div className={`toggle ${on?"on":"off"}`} onClick={toggle}>
+          <div className="toggle-knob"/>
+        </div>
+      );
+    }
+
+    // ── DATA ──
+    const METRICS = [
+      { id:"focus",  icon:"⚡", label:"Focus",       val:87, unit:"/100", delta:"+5%",  color:"#2563EB", spark:[.4,.5,.6,.7,.65,.78,.75,.85,.87] },
+      { id:"memory", icon:"🧠", label:"Memory",      val:74, unit:"/100", delta:"+2%",  color:"#7C3AED", spark:[.6,.62,.58,.68,.7,.65,.72,.71,.74] },
+      { id:"stress", icon:"💆", label:"Stress",      val:32, unit:"/100", delta:"-12%", color:"#DC2626", spark:[.7,.65,.6,.5,.55,.45,.42,.38,.32] },
+      { id:"sleep",  icon:"🌙", label:"Sleep Ready", val:82, unit:"%",    delta:"+8%",  color:"#059669", spark:[.5,.55,.6,.7,.72,.75,.78,.82,.82] },
+    ];
+    const REGIONS = [
+      {name:"Frontal",val:88,color:"#2563EB"},{name:"Temporal",val:76,color:"#7C3AED"},
+      {name:"Parietal",val:82,color:"#059669"},{name:"Occipital",val:71,color:"#D97706"},
+    ];
+    const TIMELINE_DATA = [
+      {time:"6am",val:52,color:"#7C3AED"},{time:"8am",val:68,color:"#D97706"},
+      {time:"10am",val:81,color:"#059669"},{time:"12pm",val:88,color:"#059669"},
+      {time:"2pm",val:84,color:"#059669"},{time:"4pm",val:90,color:"#2563EB"},
+      {time:"Now",val:87,color:"#2563EB"},
+    ];
+    const AI_INSIGHTS = [
+      {icon:"📈",bg:"#DBEAFE",text:"Your frontal cortex perfusion drops 15% after 7 PM — schedule creative tasks before evening.",time:"Updated 3 min ago"},
+      {icon:"🧘",bg:"#D1FAE5",text:"Meditation sessions increase perfusion stability by 12% on average across your last 14 days.",time:"Pattern detected"},
+      {icon:"😴",bg:"#EDE9FE",text:"Sleep under 6 hours correlates with a 20% focus decline the following morning.",time:"Based on 30-day data"},
+      {icon:"⚡",bg:"#FEF3C7",text:"Your peak cognitive window is 10am–1pm. Block this for deep work today.",time:"Personalised forecast"},
+    ];
+    const LOG_ITEMS = [
+      {id:"fast",icon:"⏱️",label:"Fasting"},{id:"meditate",icon:"🧘",label:"Meditate"},
+      {id:"hbo",icon:"🫧",label:"HBO"},{id:"omega3",icon:"🐟",label:"Omega-3"},
+      {id:"creatine",icon:"💪",label:"Creatine"},{id:"exercise",icon:"🏃",label:"Exercise"},
+      {id:"stress_ev",icon:"😤",label:"Stress Ev."},{id:"blood",icon:"🩸",label:"Blood"},
+    ];
+    const SUPPLEMENTS = [
+      {icon:"🐟",name:"Omega-3",dose:"2g daily · 14 days",perfusion:"+6%",focus:"+9%"},
+      {icon:"💪",name:"Creatine",dose:"5g daily · 21 days",perfusion:"+4%",focus:"+11%"},
+      {icon:"🌿",name:"Ashwagandha",dose:"600mg daily · 7 days",perfusion:"+2%",focus:"+5%"},
+      {icon:"☕",name:"L-Theanine",dose:"200mg · as needed",perfusion:"+3%",focus:"+14%"},
+    ];
+    const FORECAST = [
+      {time:"6 AM",period:"Morning",label:"Moderate Focus Window",desc:"CBF ~74 — light tasks recommended",score:74,color:"#D97706"},
+      {time:"10 AM",period:"Peak",label:"🔥 Optimal Deep Work",desc:"CBF forecast ~91 — best cognitive output",score:91,color:"#059669"},
+      {time:"2 PM",period:"Afternoon",label:"Sustained Flow",desc:"CBF ~85 — good for analytical work",score:85,color:"#2563EB"},
+      {time:"7 PM",period:"Evening",label:"Frontal Drop",desc:"CBF ~66 — avoid decisions",score:66,color:"#DC2626"},
+    ];
+    const NAV_ITEMS = [
+      {id:"home",icon:"🏠",label:"Live"},{id:"insights",icon:"🧬",label:"Insights"},
+      {id:"trends",icon:"📈",label:"Trends"},{id:"optimize",icon:"🎯",label:"Optimize"},
+      {id:"log",icon:"📝",label:"Log"},{id:"forecast",icon:"🔮",label:"Forecast"},
+      {id:"profile",icon:"👤",label:"Profile"},
+    ];
+
+    // ── SCREENS ──
+    function HomeScreen({ flowVal }) {
+      const [sel, setSel] = useState("focus");
+      const m = METRICS.find(x => x.id===sel);
+      const pct = Math.round(((flowVal-55)/45)*100);
+      return (
+        <>
+          <div className="alert-banner">
+            <div className="alert-icon">⚠️</div>
+            <div className="alert-text">Micro-drop detected: Perfusion instability in frontal region. Consider a 5-min break.</div>
+          </div>
+          <div className="hero-card">
+            <div className="hero-bg-circle"/><div className="hero-bg-circle2"/>
+            <div className="hero-label">CEREBRAL BLOOD FLOW — LIVE</div>
+            <div className="hero-value">{flowVal}</div>
+            <div className="hero-unit">mL / 100g / min · Continuous Perfusion Index</div>
+            <div className="hero-bar-bg"><div className="hero-bar-fill" style={{width:`${pct}%`}}/></div>
+            <div className="hero-meta">
+              <div className="hero-state">{flowVal>=85?"🟢 Optimal":flowVal>=70?"🟡 Moderate":"🔴 Low"}</div>
+              <div className="hero-trend">↑ +4.2% vs yesterday</div>
+            </div>
+            <div className="hero-mini-grid">
+              <div className="hero-mini-item"><div className="hero-mini-val">96%</div><div className="hero-mini-label">O₂ Sat</div></div>
+              <div className="hero-mini-item"><div className="hero-mini-val">78</div><div className="hero-mini-label">Cog Load</div></div>
+              <div className="hero-mini-item"><div className="hero-mini-val">12</div><div className="hero-mini-label">Fatigue</div></div>
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header">
+                <div className="card-title">{m.icon} {m.label} · Live Signal</div>
+                <div className="badge badge-green">LIVE</div>
+              </div>
+              <Waveform color={m.color} h={60}/>
+            </div>
+          </div>
+          <div className="section-title" style={{padding:"0 16px",paddingBottom:10}}>Cognitive Markers</div>
+          <div className="metrics-grid">
+            {METRICS.map(mm => (
+              <div key={mm.id} className={`metric-card ${sel===mm.id?"sel":""}`} onClick={()=>setSel(mm.id)}>
+                <div className="metric-top">
+                  <div className="metric-icon">{mm.icon}</div>
+                  <div className="metric-delta badge" style={{background:mm.id==="stress"?"#FEE2E2":"#D1FAE5",color:mm.id==="stress"?"#DC2626":"#059669"}}>{mm.delta}</div>
+                </div>
+                <div className="metric-name">{mm.label}</div>
+                <div className="metric-value" style={{color:mm.color}}>{mm.val}</div>
+                <div className="metric-sub">{mm.unit}</div>
+                <Spark data={mm.spark} color={mm.color}/>
+              </div>
+            ))}
+          </div>
+          <div className="section" style={{paddingBottom:20}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🗺️ Regional Perfusion</div><div className="badge badge-blue">4 REGIONS</div></div>
+              <div className="brain-grid">
+                {REGIONS.map(r => (
+                  <div key={r.name} className="brain-region">
+                    <div className="brain-region-name">{r.name}</div>
+                    <div className="brain-bar-bg"><div className="brain-bar-fill" style={{width:`${r.val}%`,background:r.color}}/></div>
+                    <div className="brain-region-val" style={{color:r.color}}>{r.val}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="brain-hemisphere">
+                <div className="hemi-card"><div className="hemi-val" style={{color:"#2563EB"}}>84</div><div className="hemi-label">Left Hemisphere</div></div>
+                <div className="hemi-card"><div className="hemi-val" style={{color:"#7C3AED"}}>81</div><div className="hemi-label">Right Hemisphere</div></div>
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function InsightsScreen() {
+      return (
+        <>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🏅 CCPI — Your Signature Score</div><div className="badge badge-blue">PROPRIETARY</div></div>
+              <div className="ccpi-hero">
+                <div className="ccpi-val">83</div>
+                <div className="ccpi-label">Continuous Cerebral Perfusion Index</div>
+                <div className="ccpi-sub">Combines flow velocity · O₂ · stability · resilience · recovery</div>
+              </div>
+              <div className="brain-bar-bg" style={{marginTop:12}}><div className="brain-bar-fill" style={{width:"83%",background:"linear-gradient(90deg,#2563EB,#7C3AED)"}}/></div>
+              <div style={{display:"flex",justifyContent:"space-between",marginTop:6}}>
+                <span style={{fontSize:10,color:"var(--muted)",fontWeight:600}}>Poor · 0</span>
+                <span style={{fontSize:10,color:"var(--accent)",fontWeight:700}}>Top 14th percentile</span>
+                <span style={{fontSize:10,color:"var(--muted)",fontWeight:600}}>100 · Peak</span>
+              </div>
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">📋 Daily Cognitive Summary</div><div className="badge badge-green">TODAY</div></div>
+              {[
+                {label:"Brain Performance Score",val:"87/100",color:"#2563EB"},
+                {label:"Focus Stability",val:"79%",color:"#059669"},
+                {label:"Stress Recovery Rate",val:"Fast",color:"#059669"},
+                {label:"Neuro-Fatigue Index",val:"12/100",color:"#059669"},
+                {label:"Sleep Impact on Perfusion",val:"-4%",color:"#D97706"},
+                {label:"vs 7-Day Baseline",val:"↑ +6.3%",color:"#059669"},
+                {label:"vs Demographic Cohort",val:"Top 18%",color:"#7C3AED"},
+              ].map(r => (
+                <div key={r.label} className="burnout-stat-row">
+                  <span className="bsr-label">{r.label}</span>
+                  <span className="bsr-val" style={{color:r.color}}>{r.val}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🤖 AI Interpretation Engine</div><div className="badge badge-purple">4 INSIGHTS</div></div>
+              {AI_INSIGHTS.map((ins,i) => (
+                <div key={i} className="insight-item">
+                  <div className="insight-icon" style={{background:ins.bg}}>{ins.icon}</div>
+                  <div>
+                    <div className="insight-text">{ins.text}</div>
+                    <div className="insight-time">{ins.time}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🚨 Burnout Early Warning</div><div className="badge badge-green">LOW RISK</div></div>
+              <div className="burnout-ring-wrap">
+                <Ring value={18} max={100} color="#059669" size={90}/>
+                <div className="burnout-stats">
+                  {[{label:"Chronic Suppression",val:"None"},{label:"Recovery Cycles",val:"Normal"},{label:"Frontal Overload",val:"Mild"},{label:"Stress Accumulation",val:"Low"}].map(r=>(
+                    <div key={r.label} className="burnout-stat-row">
+                      <span className="bsr-label">{r.label}</span>
+                      <span className="bsr-val" style={{color:"#059669",fontSize:11}}>{r.val}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{marginTop:12,padding:10,background:"#D1FAE5",borderRadius:8,border:"1px solid #6EE7B7",fontSize:12,color:"#065F46",fontWeight:600,lineHeight:1.5}}>
+                🟢 Brain Twin Prediction: Maintain current sleep & fasting — <strong>CCPI may improve 8–11%</strong> over the next 7 days.
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function TrendsScreen() {
+      const [period, setPeriod] = useState("today");
+      return (
+        <>
+          <div className="tabs-row">
+            {["today","week","month"].map(t=>(
+              <button key={t} className={`tab-btn ${period===t?"active":""}`} onClick={()=>setPeriod(t)}>
+                {t.charAt(0).toUpperCase()+t.slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">📅 CBF Flow Timeline</div><div className="badge badge-blue">{period.toUpperCase()}</div></div>
+              {TIMELINE_DATA.map((r,i)=>(
+                <div key={i} className="timeline-row">
+                  <div className="tl-time">{r.time}</div>
+                  <div className="tl-bar-bg"><div className="tl-bar-fill" style={{width:`${r.val}%`,background:r.color}}/></div>
+                  <div className="tl-score" style={{color:r.color}}>{r.val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🔗 Event Overlay</div><div className="badge badge-amber">CORRELATED</div></div>
+              {[
+                {event:"⏱️ 16hr Fast ended",time:"8:02 AM",impact:"+9% CBF",pos:true},
+                {event:"🧘 20min Meditation",time:"9:30 AM",impact:"+12% stability",pos:true},
+                {event:"💊 Omega-3 + L-Theanine",time:"10:00 AM",impact:"+6% perfusion",pos:true},
+                {event:"😤 High stress meeting",time:"5:00 PM",impact:"-8% frontal",pos:false},
+              ].map((ev,i)=>(
+                <div key={i} className="timeline-row">
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:13,fontWeight:700}}>{ev.event}</div>
+                    <div style={{fontSize:11,color:"var(--muted)",marginTop:2}}>{ev.time}</div>
+                  </div>
+                  <div className="badge" style={{background:ev.pos?"#D1FAE5":"#FEE2E2",color:ev.pos?"#059669":"#DC2626"}}>{ev.impact}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🩺 Clinician Export</div><div className="badge badge-purple">RAW DATA</div></div>
+              <button className="clinician-export-btn">📄 Export Longitudinal PDF Report</button>
+              <button className="clinician-export-btn">📊 Download CSV Data</button>
+              <button className="clinician-export-btn" style={{marginBottom:0}}>🔗 Share via Secure API Link</button>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function OptimizeScreen() {
+      const [focusActive, setFocusActive] = useState(false);
+      const [focusSecs, setFocusSecs] = useState(0);
+      const [stability, setStability] = useState(79);
+      useEffect(()=>{
+        if (!focusActive) return;
+        const t = setInterval(()=>{ setFocusSecs(s=>s+1); setStability(s=>Math.max(60,Math.min(98,s+(Math.random()-0.45)*2))); },1000);
+        return ()=>clearInterval(t);
+      },[focusActive]);
+      const mm=String(Math.floor(focusSecs/60)).padStart(2,"0"), ss=String(focusSecs%60).padStart(2,"0");
+      return (
+        <>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🎯 Deep Work Mode</div><div className="badge badge-purple">FOCUS</div></div>
+              {focusActive ? (
+                <>
+                  <div className="focus-timer"><div className="focus-timer-val">{mm}:{ss}</div><div className="focus-timer-label">Focus Session Active</div></div>
+                  <div style={{fontSize:12,color:"var(--muted)",marginBottom:6,fontWeight:600}}>Focus Stability: {Math.round(stability)}%</div>
+                  <div className="focus-stability-bar"><div className="focus-stability-fill" style={{width:`${stability}%`}}/></div>
+                  <button className="focus-mode-btn" style={{background:"var(--warn)",boxShadow:"none",marginTop:12}} onClick={()=>{setFocusActive(false);setFocusSecs(0);}}>⏹ End Session</button>
+                </>
+              ) : (
+                <>
+                  <div style={{fontSize:13,color:"var(--muted)",marginBottom:14,lineHeight:1.5}}>Live focus stability monitoring with real-time CBF. Detect cognitive distraction as it happens.</div>
+                  <button className="focus-mode-btn" onClick={()=>setFocusActive(true)}>▶ Start Focus Session</button>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🌊 Stress Recovery Coaching</div><div className="badge badge-green">ADAPTIVE</div></div>
+              {[
+                {icon:"🌬️",label:"Box Breathing Protocol",desc:"4-4-4-4 cadence · 5 min · Lowers frontal load -12%"},
+                {icon:"🚶",label:"Walk Break Recommendation",desc:"10 min outdoor walk · +8% perfusion"},
+                {icon:"🧊",label:"Cold Exposure Prompt",desc:"30s cold shower · Stress resilience +15%"},
+                {icon:"🔄",label:"Cognitive Reset",desc:"Switch task type to reduce frontal overload"},
+              ].map((item,i)=>(
+                <div key={i} className="supp-row">
+                  <div className="supp-icon" style={{fontSize:20}}>{item.icon}</div>
+                  <div className="supp-body"><div className="supp-name">{item.label}</div><div className="supp-desc">{item.desc}</div></div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🌙 Sleep Intelligence</div><div className="badge badge-green">LAST NIGHT</div></div>
+              <div className="sleep-grid">
+                <div className="sleep-stat"><div className="sleep-stat-val" style={{color:"#059669"}}>82</div><div className="sleep-stat-label">Readiness Score</div></div>
+                <div className="sleep-stat"><div className="sleep-stat-val" style={{color:"#7C3AED"}}>21%</div><div className="sleep-stat-label">REM Perfusion</div></div>
+                <div className="sleep-stat"><div className="sleep-stat-val" style={{color:"#2563EB"}}>7.2h</div><div className="sleep-stat-label">Sleep Depth Est.</div></div>
+                <div className="sleep-stat"><div className="sleep-stat-val" style={{color:"#D97706"}}>68</div><div className="sleep-stat-label">Pre-Sleep Calm</div></div>
+              </div>
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">⚖️ Mental Load Balancer</div><div className="badge badge-amber">ADVISORY</div></div>
+              <div style={{background:"#FEF3C7",borderRadius:8,padding:"10px 12px",marginBottom:12,border:"1px solid #FCD34D"}}>
+                <div style={{fontSize:13,color:"#92400E",fontWeight:700}}>⚠️ Frontal cortex overuse detected.</div>
+                <div style={{fontSize:12,color:"#B45309",marginTop:3}}>3.4 hours of high-load analytical work logged today.</div>
+              </div>
+              {[
+                {icon:"🎨",task:"Switch to creativity-focused work",tag:"Low Cognitive"},
+                {icon:"📅",task:"Schedule rest block: 5–6 PM",tag:"Recovery"},
+                {icon:"🗒️",task:"Defer strategic decisions to tomorrow",tag:"Defer"},
+              ].map((r,i)=>(
+                <div key={i} className="supp-row">
+                  <div className="supp-icon">{r.icon}</div>
+                  <div className="supp-body"><div className="supp-name">{r.task}</div></div>
+                  <div className="badge badge-amber">{r.tag}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function LogScreen() {
+      const [logged, setLogged] = useState(new Set(["fast"]));
+      const toggle = id => setLogged(prev=>{ const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n; });
+      return (
+        <>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">📝 Event Logging</div><div className="badge badge-blue">{logged.size} ACTIVE</div></div>
+              <div style={{fontSize:12,color:"var(--muted)",marginBottom:14,lineHeight:1.5}}>Tap to log events. The correlation engine personalises your AI insights.</div>
+              <div className="log-grid">
+                {LOG_ITEMS.map(item=>(
+                  <div key={item.id} className={`log-chip ${logged.has(item.id)?"logged":""}`} onClick={()=>toggle(item.id)}>
+                    <div className="log-chip-icon">{item.icon}</div>
+                    <div className="log-chip-label">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">💊 Supplement Impact Analyzer</div><div className="badge badge-purple">AI TRACKED</div></div>
+              {SUPPLEMENTS.map((s,i)=>(
+                <div key={i} className="supp-row">
+                  <div className="supp-icon">{s.icon}</div>
+                  <div className="supp-body"><div className="supp-name">{s.name}</div><div className="supp-desc">{s.dose}</div></div>
+                  <div style={{textAlign:"right"}}>
+                    <div style={{fontSize:11,color:"#059669",fontWeight:700}}>Perf {s.perfusion}</div>
+                    <div style={{fontSize:11,color:"#2563EB",fontWeight:700}}>Focus {s.focus}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">💰 Brain ROI Calculator</div><div className="badge badge-amber">THIS MONTH</div></div>
+              <div className="roi-grid">
+                <div className="roi-card"><div className="roi-val" style={{color:"#7C3AED"}}>₹4,200</div><div className="roi-label">Invested</div></div>
+                <div className="roi-card"><div className="roi-val" style={{color:"#059669"}}>+18%</div><div className="roi-label">Performance</div></div>
+                <div className="roi-card"><div className="roi-val" style={{color:"#2563EB"}}>+11%</div><div className="roi-label">Focus Gain</div></div>
+              </div>
+              <div style={{marginTop:12,padding:10,background:"#D1FAE5",borderRadius:8,border:"1px solid #6EE7B7",fontSize:12,color:"#065F46",fontWeight:600}}>
+                🧠 Est. cognitive output return: <strong>3.4x</strong> investment in measurable focus productivity.
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function ForecastScreen() {
+      return (
+        <>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🔮 Tomorrow's Brain Forecast</div><div className="badge badge-purple">PREDICTIVE AI</div></div>
+              {FORECAST.map((f,i)=>(
+                <div key={i} className="forecast-row">
+                  <div className="forecast-time-block"><div className="forecast-time">{f.time}</div><div className="forecast-period">{f.period}</div></div>
+                  <div className="forecast-body"><div className="forecast-label">{f.label}</div><div className="forecast-desc">{f.desc}</div></div>
+                  <div className="forecast-score" style={{color:f.color}}>{f.score}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🧬 Brain Twin — Digital Model</div><div className="badge badge-purple">AI POWERED</div></div>
+              <div style={{fontSize:13,color:"var(--muted)",marginBottom:14,lineHeight:1.55}}>Personalised brain flow model from 30+ days of data. Simulates lifestyle change impact.</div>
+              {[
+                {scenario:"Sleep 8hrs for 5 nights",outcome:"Focus stability +10–14%",conf:"High confidence"},
+                {scenario:"Add daily meditation",outcome:"Perfusion +12%, stress -18%",conf:"High confidence"},
+                {scenario:"Reduce screen time by 1hr",outcome:"Evening CBF +8%",conf:"Moderate"},
+                {scenario:"Add 5g creatine daily",outcome:"Short-term focus +9%",conf:"Moderate"},
+              ].map((s,i)=>(
+                <div key={i} className="insight-item">
+                  <div className="insight-icon" style={{background:"#EDE9FE"}}>🔮</div>
+                  <div>
+                    <div style={{fontSize:13,fontWeight:700}}>If you: {s.scenario}</div>
+                    <div style={{fontSize:12,color:"#7C3AED",marginTop:2,fontWeight:600}}>→ {s.outcome}</div>
+                    <div className="insight-time">{s.conf}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section" style={{paddingBottom:14}}>
+            <div className="card card-pad">
+              <div className="card-header"><div className="card-title">🕐 Cognitive Aging Tracker</div><div className="badge badge-blue">LONGITUDINAL</div></div>
+              <div style={{textAlign:"center",padding:"14px 0"}}>
+                <div style={{fontSize:11,color:"var(--muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:4}}>Estimated Neuro Age</div>
+                <div style={{fontSize:52,fontWeight:700,color:"#059669"}}>28</div>
+                <div style={{fontSize:12,color:"var(--muted)"}}>vs Chronological Age: 31 · <strong style={{color:"#059669"}}>3 years younger</strong></div>
+              </div>
+              {[{label:"Neurovascular Elasticity",val:"92%",color:"#059669"},{label:"Stress Response Speed",val:"Fast",color:"#059669"},{label:"Recovery Curve",val:"Improving",color:"#2563EB"}].map(r=>(
+                <div key={r.label} className="burnout-stat-row">
+                  <span className="bsr-label">{r.label}</span>
+                  <span className="bsr-val" style={{color:r.color}}>{r.val}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    function ProfileScreen() {
+      const [toggles, setToggles] = useState({hipaa:true,alerts:true,encrypt:true,share:false,clinician:false});
+      const tog = key => setToggles(p=>({...p,[key]:!p[key]}));
+      const [userType, setUserType] = useState("me");
+      const types=[{id:"me",icon:"🧑‍💻",label:"Professional"},{id:"student",icon:"🎓",label:"Student"},{id:"athlete",icon:"🏃",label:"Athlete"},{id:"elder",icon:"👴",label:"Senior"},{id:"clinician",icon:"🩺",label:"Clinician"}];
+      return (
+        <div className="profile-section">
+          <div className="profile-header">
+            <div className="profile-avatar">🧑</div>
+            <div>
+              <div className="profile-name-text">Alex Morgan</div>
+              <div className="profile-type">Bio-Optimizer · Member since Jan 2025</div>
+              <div className="badge badge-blue" style={{display:"inline-block",marginTop:6}}>CCPI: 83 · Top 14%</div>
+            </div>
+          </div>
+          <div className="card card-pad" style={{marginBottom:14}}>
+            <div className="card-header"><div className="card-title">🏆 Performance Badges</div><div className="badge badge-amber">8 EARNED</div></div>
+            <div className="streak-display"><div className="streak-val">🔥 14</div><div className="streak-label">Day Optimal Streak</div></div>
+            <div className="badge-row">
+              {[{icon:"🧠",label:"Brain Master",earned:true},{icon:"⚡",label:"Focus Pro",earned:true},{icon:"😴",label:"Sleep King",earned:true},{icon:"🏋️",label:"Load Mgr",earned:false},{icon:"🌊",label:"Calm Mind",earned:true},{icon:"🔬",label:"Biohacker",earned:false}].map((b,i)=>(
+                <div key={i} className={`game-badge ${b.earned?"earned":""}`}>
+                  <div className="game-badge-icon">{b.icon}</div>
+                  <div className="game-badge-label">{b.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="card card-pad" style={{marginBottom:14}}>
+            <div className="card-header"><div className="card-title">👤 Profile Type</div></div>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              {types.map(t=>(
+                <div key={t.id} className={`tab-btn ${userType===t.id?"active":""}`} onClick={()=>setUserType(t.id)} style={{display:"flex",alignItems:"center",gap:5}}>{t.icon} {t.label}</div>
+              ))}
+            </div>
+          </div>
+          <div className="card card-pad" style={{marginBottom:14}}>
+            <div className="card-header"><div className="card-title">🔒 Safety & Compliance</div><div className="badge badge-green">PROTECTED</div></div>
+            {[
+              {icon:"🔐",label:"End-to-End Encryption",desc:"All data encrypted at rest & transit",key:"encrypt"},
+              {icon:"🏥",label:"HIPAA/GDPR Compliance",desc:"Health data compliance ready",key:"hipaa"},
+              {icon:"🚨",label:"Abnormal Pattern Alerts",desc:"Emergency guidance triggers enabled",key:"alerts"},
+              {icon:"👨‍⚕️",label:"Clinician Data Sharing",desc:"Share anonymised data with your doctor",key:"clinician"},
+            ].map(r=>(
+              <div key={r.key} className="safety-row">
+                <div className="safety-icon-wrap" style={{background:"var(--accent-light)"}}>{r.icon}</div>
+                <div className="safety-body"><div className="safety-label">{r.label}</div><div className="safety-desc">{r.desc}</div></div>
+                <Toggle on={toggles[r.key]} toggle={()=>tog(r.key)}/>
+              </div>
+            ))}
+            <div style={{marginTop:12,padding:10,background:"#FEE2E2",borderRadius:8,border:"1px solid #FCA5A5",fontSize:11,color:"#991B1B",lineHeight:1.5}}>
+              ⚠️ <strong>Non-Medical Disclaimer:</strong> Neurava is a wellness monitoring device. Data is not a medical diagnosis. Consult a qualified clinician for clinical decisions.
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── APP ROOT ──
+    function App() {
+      const [nav, setNav] = useState("home");
+      const [flow, setFlow] = useState(87);
+      useEffect(()=>{
+        const t = setInterval(()=>setFlow(v=>Math.max(62,Math.min(97,Math.round(v+(Math.random()-0.5)*3)))),2000);
+        return ()=>clearInterval(t);
+      },[]);
+      const titles = {home:"Live Brain Dashboard",insights:"AI Insights",trends:"Trends & Analytics",optimize:"Optimize",log:"Event Log",forecast:"Brain Forecast",profile:"Profile"};
+      const screens = {
+        home:<HomeScreen flowVal={flow}/>,
+        insights:<InsightsScreen/>,
+        trends:<TrendsScreen/>,
+        optimize:<OptimizeScreen/>,
+        log:<LogScreen/>,
+        forecast:<ForecastScreen/>,
+        profile:<ProfileScreen/>,
+      };
+      return (
+        <div className="app">
+          <div className="topbar">
+            <div className="logo">NEURAVA <span>· {titles[nav]}</span></div>
+            <div className="device-pill"><div className="live-dot"/> LIVE</div>
+          </div>
+          <div className="content">
+            <div style={{height:16}}/>
+            {screens[nav]}
+          </div>
+          <div className="nav">
+            {NAV_ITEMS.map(n=>(
+              <div key={n.id} className={`nav-item ${nav===n.id?"active":""}`} onClick={()=>setNav(n.id)}>
+                <span className="nav-icon">{n.icon}</span>
+                <span className="nav-label">{n.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App/>);
+  </script>
+</body>
+</html>
